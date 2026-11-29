@@ -1,5 +1,5 @@
 
-name: NEXUS CI
+name: NEXUS CI/CD
 
 on:
   push:
@@ -11,10 +11,16 @@ on:
 
 permissions:
   contents: read
+  id-token: write
+
+concurrency:
+  group: nexus-production-deployment
+  cancel-in-progress: false
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -23,18 +29,133 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Build Backend Image
+      - name: Configure AWS credentials using OIDC
+        if: github.event_name == 'push'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: NEXUS-GitHubActions-${{ github.run_id }}
+
+      - name: Login to Amazon ECR
+        if: github.event_name == 'push'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push backend
         uses: docker/build-push-action@v7
         with:
           context: ./backend
           file: ./backend/Dockerfile
-          push: false
-          tags: nexus-backend:latest
+          push: ${{ github.event_name == 'push' }}
+          tags: |
+            ${{ vars.ECR_BACKEND }}:${{ github.sha }}
+            ${{ vars.ECR_BACKEND }}:latest
 
-      - name: Build Frontend Image
+      - name: Build and push frontend
         uses: docker/build-push-action@v7
         with:
           context: ./frontend
           file: ./frontend/Dockerfile
-          push: false
-          tags: nexus-frontend:latest
+          push: ${{ github.event_name == 'push' }}
+          tags: |
+            ${{ vars.ECR_FRONTEND }}:${{ github.sha }}
+            ${{ vars.ECR_FRONTEND }}:latest
+
+      - name: Prepare SSM deployment command
+        if: github.event_name == 'push'
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          ECR_BACKEND: ${{ vars.ECR_BACKEND }}
+          ECR_FRONTEND: ${{ vars.ECR_FRONTEND }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import shlex
+          from pathlib import Path
+
+          script = Path(".github/scripts/deploy-ec2.sh").read_text()
+
+          command = (
+              "cat > /tmp/nexus-deploy.sh <<'NEXUS_DEPLOY_EOF'\n"
+              + script
+              + "\nNEXUS_DEPLOY_EOF\n"
+              + "chmod 700 /tmp/nexus-deploy.sh\n"
+              + "export "
+              + " ".join(
+                  f"{key}={shlex.quote(os.environ[key])}"
+                  for key in [
+                      "AWS_REGION",
+                      "ECR_BACKEND",
+                      "ECR_FRONTEND",
+                      "IMAGE_TAG"
+                  ]
+              )
+              + "\nbash /tmp/nexus-deploy.sh"
+          )
+
+          payload = {
+              "DocumentName": "AWS-RunShellScript",
+              "InstanceIds": [os.environ["EC2_INSTANCE_ID"]],
+              "Comment": "NEXUS automated deployment",
+              "Parameters": {
+                  "commands": [command]
+              }
+          }
+
+          Path("ssm-command.json").write_text(json.dumps(payload))
+          print("SSM deployment command prepared.")
+          PY
+
+      - name: Deploy to EC2 through SSM
+        if: github.event_name == 'push'
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+        run: |
+          COMMAND_ID=$(aws ssm send-command \
+            --cli-input-json file://ssm-command.json \
+            --region "$AWS_REGION" \
+            --query "Command.CommandId" \
+            --output text)
+
+          echo "SSM Command ID: $COMMAND_ID"
+
+          for attempt in $(seq 1 60); do
+            STATUS=$(aws ssm get-command-invocation \
+              --command-id "$COMMAND_ID" \
+              --instance-id "$EC2_INSTANCE_ID" \
+              --region "$AWS_REGION" \
+              --query "Status" \
+              --output text 2>/dev/null || echo "Pending")
+
+            echo "Deployment status: $STATUS"
+
+            if [ "$STATUS" = "Success" ]; then
+              aws ssm get-command-invocation \
+                --command-id "$COMMAND_ID" \
+                --instance-id "$EC2_INSTANCE_ID" \
+                --region "$AWS_REGION" \
+                --query "StandardOutputContent" \
+                --output text
+              exit 0
+            fi
+
+            case "$STATUS" in
+              Failed|TimedOut|Cancelled|Undeliverable|Terminated)
+                aws ssm get-command-invocation \
+                  --command-id "$COMMAND_ID" \
+                  --instance-id "$EC2_INSTANCE_ID" \
+                  --region "$AWS_REGION" \
+                  --output json
+                exit 1
+                ;;
+            esac
+
+            sleep 5
+          done
+
+          echo "Deployment timed out waiting for SSM."
+          exit 1
