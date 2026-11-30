@@ -2,52 +2,34 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 
-/* ── helpers ─────────────────────────────────────────────── */
-
-function SideLink({
-  to,
-  icon,
-  label,
-  end,
-}: {
-  to: string;
-  icon: string;
-  label: string;
-  end?: boolean;
-}) {
+/* ── nav link ────────────────────────────────────────────── */
+function SLink({ to, icon, label, end }: { to: string; icon: string; label: string; end?: boolean }) {
   return (
-    <NavLink
-      to={to}
-      end={end}
-      className={({ isActive }) =>
-        "sidebar-link" + (isActive ? " active" : "")
-      }
-    >
+    <NavLink to={to} end={end} className={({ isActive }) => "sidebar-link" + (isActive ? " active" : "")}>
       <span className="icon">{icon}</span>
       {label}
     </NavLink>
   );
 }
 
-function SectionLabel({ label }: { label: string }) {
-  return <p className="sidebar-section-label">{label}</p>;
+function Group({ label }: { label: string }) {
+  return <p className="sidebar-group">{label}</p>;
 }
 
-/* ── role-specific nav ───────────────────────────────────── */
-
+/* ── role nav sets ───────────────────────────────────────── */
 function StudentNav() {
   return (
     <>
-      <SectionLabel label="Student" />
-      <SideLink to="/dashboard"     icon="⊞"  label="Dashboard"     end />
-      <SideLink to="/modules"       icon="📚"  label="Modules"       />
-      <SideLink to="/assignments"   icon="📝"  label="Assignments"   />
-      <SideLink to="/calendar"      icon="📅"  label="Calendar"      />
-      <SectionLabel label="Files" />
-      <SideLink to="/private-files" icon="🔒"  label="Private Files" />
-      <SectionLabel label="Account" />
-      <SideLink to="/profile"       icon="👤"  label="Profile"       />
-      <SideLink to="/messages"      icon="💬"  label="Messages"      />
+      <Group label="Overview" />
+      <SLink to="/dashboard"     icon="▤"  label="Dashboard"     end />
+      <Group label="Academic" />
+      <SLink to="/modules"       icon="📚" label="Modules" />
+      <SLink to="/assignments"   icon="📝" label="Assignments" />
+      <SLink to="/calendar"      icon="📅" label="Calendar" />
+      <Group label="Personal" />
+      <SLink to="/private-files" icon="🔒" label="Private Files" />
+      <SLink to="/profile"       icon="👤" label="Profile" />
+      <SLink to="/messages"      icon="💬" label="Messages" />
     </>
   );
 }
@@ -55,12 +37,13 @@ function StudentNav() {
 function LecturerNav() {
   return (
     <>
-      <SectionLabel label="Lecturer" />
-      <SideLink to="/lecturer-dashboard"  icon="⊞"  label="Dashboard"   end />
-      <SideLink to="/lecturer/modules"    icon="📚"  label="My Modules"  />
-      <SideLink to="/lecturer/assignments" icon="📝" label="Assignments" />
-      <SideLink to="/lecturer/resources"  icon="📂"  label="Resources"   />
-      <SideLink to="/lecturer/submissions" icon="📥" label="Submissions" />
+      <Group label="Overview" />
+      <SLink to="/lecturer-dashboard"   icon="▤"  label="Dashboard"   end />
+      <Group label="Teaching" />
+      <SLink to="/lecturer/modules"     icon="📚" label="My Modules" />
+      <SLink to="/lecturer/assignments" icon="📝" label="Assignments" />
+      <SLink to="/lecturer/resources"   icon="📂" label="Resources" />
+      <SLink to="/lecturer/submissions" icon="📥" label="Submissions" />
     </>
   );
 }
@@ -68,42 +51,40 @@ function LecturerNav() {
 function AdminNav() {
   return (
     <>
-      <SectionLabel label="Admin" />
-      <SideLink to="/admin-dashboard"    icon="⊞"  label="Dashboard"   end />
-      <SideLink to="/admin/users"        icon="👥"  label="Users"       />
-      <SideLink to="/admin/modules"      icon="📚"  label="Modules"     />
-      <SideLink to="/admin/enrollments"  icon="🎓"  label="Enrollments" />
-      <SectionLabel label="Analytics" />
-      <SideLink to="/admin/reports"      icon="📊"  label="Reports"     />
-      <SectionLabel label="Account" />
-      <SideLink to="/admin/settings"     icon="⚙️"  label="Settings"    />
+      <Group label="Overview" />
+      <SLink to="/admin-dashboard"   icon="▤"  label="Dashboard"   end />
+      <Group label="Management" />
+      <SLink to="/admin/users"       icon="👥" label="Users" />
+      <SLink to="/admin/modules"     icon="📚" label="Modules" />
+      <SLink to="/admin/enrollments" icon="🎓" label="Enrollments" />
+      <Group label="Analytics" />
+      <SLink to="/admin/reports"     icon="📊" label="Reports" />
+      <Group label="Account" />
+      <SLink to="/admin/settings"    icon="⚙️" label="Settings" />
     </>
   );
 }
 
-/* ── accent colour per role ──────────────────────────────── */
-
-const roleAccent: Record<string, string> = {
+/* ── accent per role ─────────────────────────────────────── */
+const accent: Record<string, string> = {
   STUDENT:  "#2563eb",
   LECTURER: "#4f46e5",
   ADMIN:    "#7c3aed",
 };
-
 const roleLabel: Record<string, string> = {
-  STUDENT:  "Student",
-  LECTURER: "Lecturer",
-  ADMIN:    "Administrator",
+  STUDENT:  "Student Portal",
+  LECTURER: "Lecturer Portal",
+  ADMIN:    "Admin Panel",
 };
 
-/* ── main sidebar ────────────────────────────────────────── */
-
+/* ── main ────────────────────────────────────────────────── */
 export default function Sidebar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [showLogout, setShowLogout] = useState(false);
 
-  const accent = roleAccent[user?.role ?? "STUDENT"];
-  const roleName = roleLabel[user?.role ?? "STUDENT"];
+  const ac = accent[user?.role ?? "STUDENT"];
+  const rl = roleLabel[user?.role ?? "STUDENT"];
 
   function confirmLogout() {
     setShowLogout(false);
@@ -117,90 +98,43 @@ export default function Sidebar() {
 
         {/* Logo */}
         <div className="sidebar-logo">
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <div
-              style={{
-                width: "2rem",
-                height: "2rem",
-                borderRadius: "0.5rem",
-                background: accent,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "0.875rem",
-                fontWeight: 700,
-                color: "white",
-                flexShrink: 0,
-              }}
-            >
-              N
-            </div>
-            <div>
-              <p style={{ fontWeight: 700, fontSize: "0.9375rem", color: "var(--color-text)", lineHeight: 1 }}>
-                NEXUS
-              </p>
-              <p style={{ fontSize: "0.6875rem", color: "var(--color-text-4)", marginTop: "0.125rem" }}>
-                {roleName}
-              </p>
-            </div>
+          <div
+            className="sidebar-logo-icon"
+            style={{ background: ac }}
+          >
+            N
+          </div>
+          <div className="sidebar-logo-text">
+            <div className="sidebar-logo-name">NEXUS</div>
+            <div className="sidebar-logo-role">{rl}</div>
           </div>
         </div>
 
-        {/* Nav */}
+        {/* Navigation */}
         <nav className="sidebar-nav">
           {user?.role === "STUDENT"  && <StudentNav />}
           {user?.role === "LECTURER" && <LecturerNav />}
           {user?.role === "ADMIN"    && <AdminNav />}
         </nav>
 
-        {/* User footer */}
+        {/* User / logout */}
         <div className="sidebar-footer">
           <button
             type="button"
+            className="sidebar-user"
             onClick={() => setShowLogout(true)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.625rem",
-              width: "100%",
-              padding: "0.5rem 0.625rem",
-              borderRadius: "var(--radius-md)",
-              border: "none",
-              background: "transparent",
-              cursor: "pointer",
-              textAlign: "left",
-              transition: "background 120ms",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-surface-2)")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
           >
             <div
-              style={{
-                width: "2rem",
-                height: "2rem",
-                borderRadius: "9999px",
-                background: accent + "20",
-                border: `1px solid ${accent}40`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "0.8125rem",
-                fontWeight: 700,
-                color: accent,
-                flexShrink: 0,
-              }}
+              className="sidebar-user-avatar"
+              style={{ background: ac + "18", border: `1px solid ${ac}30`, color: ac }}
             >
               {user?.name?.charAt(0).toUpperCase() ?? "U"}
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {user?.name}
-              </p>
-              <p style={{ fontSize: "0.6875rem", color: "var(--color-text-4)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {user?.email}
-              </p>
+              <div className="sidebar-user-name">{user?.name}</div>
+              <div className="sidebar-user-email">{user?.email}</div>
             </div>
-            <span style={{ fontSize: "0.75rem", color: "var(--color-text-4)" }}>↪</span>
+            <span className="sidebar-user-arrow">↪</span>
           </button>
         </div>
 
@@ -210,38 +144,16 @@ export default function Sidebar() {
       {showLogout && (
         <div className="modal-backdrop">
           <div className="modal">
-            <div
-              style={{
-                width: "2.75rem", height: "2.75rem",
-                borderRadius: "9999px",
-                background: "var(--color-danger-light)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: "1.25rem", marginBottom: "1rem",
-              }}
-            >
+            <div style={{ width: "2.75rem", height: "2.75rem", borderRadius: "9999px", background: "var(--red-light)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.25rem", marginBottom: "1rem" }}>
               🚪
             </div>
-            <h2 style={{ fontSize: "1.125rem", fontWeight: 700, color: "var(--color-text)" }}>
-              Sign out?
-            </h2>
-            <p style={{ fontSize: "0.875rem", color: "var(--color-text-3)", marginTop: "0.375rem" }}>
-              You will be signed out of your {roleName} account.
+            <h2 style={{ fontSize: "1.125rem", fontWeight: 700, color: "var(--text)", margin: 0 }}>Sign out?</h2>
+            <p style={{ fontSize: "0.875rem", color: "var(--text-3)", marginTop: "0.375rem" }}>
+              You'll be signed out of your account.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.625rem", marginTop: "1.5rem" }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setShowLogout(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={confirmLogout}
-              >
-                Sign out
-              </button>
+              <button className="btn btn-secondary" onClick={() => setShowLogout(false)}>Cancel</button>
+              <button className="btn btn-danger"    onClick={confirmLogout}>Sign out</button>
             </div>
           </div>
         </div>

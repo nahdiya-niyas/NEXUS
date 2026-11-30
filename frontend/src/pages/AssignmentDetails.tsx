@@ -66,7 +66,7 @@ export default function AssignmentDetails() {
         <h1 className="page-title" style={{ marginTop: "0.25rem" }}>{assignment.title}</h1>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: "1.25rem", alignItems: "start" }}>
+      <div className="grid-main-aside-wide">
 
         {/* Left — details */}
         <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
@@ -89,7 +89,7 @@ export default function AssignmentDetails() {
                   <div className={`alert ${sub.status === "LATE" ? "alert-warning" : "alert-success"}`} style={{ marginBottom: "1rem" }}>
                     {sub.status === "LATE" ? "⚠️ Submitted late" : "✅ Submitted on time"}
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                  <div className="grid-2col">
                     <div>
                       <p style={{ fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-text-3)" }}>File</p>
                       <p style={{ fontSize: "0.875rem", color: "var(--color-text-2)", marginTop: "0.25rem" }}>{sub.fileName}</p>

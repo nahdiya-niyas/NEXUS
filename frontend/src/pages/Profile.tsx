@@ -62,7 +62,7 @@ export default function Profile() {
     <AppShell>
       <PageHeader title="Profile" description="Manage your personal details and account settings." />
 
-      <div style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: "1.25rem", alignItems: "start" }}>
+      <div className="grid-aside-main">
 
         {/* Left card */}
         <div className="card" style={{ textAlign: "center" }}>
@@ -89,7 +89,7 @@ export default function Profile() {
               {!editingName && <button className="btn btn-secondary btn-sm" onClick={() => { setEditingName(true); setNameError(""); }}>Edit name</button>}
             </div>
             <div className="card-body">
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+              <div className="grid-2col">
                 <div>
                   <p style={{ fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-text-3)" }}>Full Name</p>
                   {editingName ? (

@@ -49,13 +49,13 @@ export default function LecturerAssignmentDetails() {
       </div>
 
       {/* Stats */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "1rem", marginBottom: "1.25rem" }}>
+      <div className="grid-stats-3" style={{ marginBottom: "1.25rem" }}>
         <StatCard label="Total Submissions" value={assignment.submissions.length} icon="📥" />
         <StatCard label="On Time" value={onTime} icon="✅" accent="var(--color-success)" />
         <StatCard label="Late" value={late} icon="⚠️" accent="var(--color-warning)" />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: "1.25rem", alignItems: "start" }}>
+      <div className="grid-main-aside">
 
         {/* Submissions table */}
         <div className="card">

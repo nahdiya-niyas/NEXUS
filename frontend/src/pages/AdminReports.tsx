@@ -29,13 +29,13 @@ export default function AdminReports() {
       <PageHeader title="Reports" description="Monitor platform activity, submission rates, and student engagement." />
 
       {/* Submission stats */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "1rem", marginBottom: "1.75rem" }}>
+      <div className="grid-stats-3" style={{ marginBottom: "1.75rem" }}>
         <StatCard label="Total Submissions" value={total} icon="📥" />
         <StatCard label="On Time" value={data.submissionStats.onTime} icon="✅" accent="var(--color-success)" sub={`${onTimePct}% of all submissions`} />
         <StatCard label="Late" value={data.submissionStats.late} icon="⚠️" accent="var(--color-warning)" sub={`${100 - onTimePct}% of all submissions`} />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.25rem", marginBottom: "1.25rem" }}>
+      <div className="grid-2col" style={{ marginBottom: "1.25rem" }}>
 
         {/* Top modules */}
         <div className="card">
